@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Профиль - Даниил</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Onest:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #05040a; --surface: #0f0d1c; --accent: #b87fff; --pink: #ff7eb3; --text: #f0e8ff; }
+body { background: var(--bg); color: var(--text); font-family: 'Onest', sans-serif; padding: 20px; }
+
+.header { display: flex; align-items: center; margin-bottom: 40px; }
+.back-btn { text-decoration: none; color: var(--accent); font-family: 'Unbounded'; font-size: 0.8rem; border: 1px solid var(--accent); padding: 8px 15px; border-radius: 10px; }
+
+.profile-card { background: var(--surface); border-radius: 30px; padding: 40px 20px; text-align: center; border: 1px solid rgba(184,127,255,0.1); box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+.avatar { width: 100px; height: 100px; border-radius: 35px; background: linear-gradient(45deg, var(--accent), var(--pink)); margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+.name { font-family: 'Unbounded'; font-size: 1.5rem; color: var(--text); margin-bottom: 5px; }
+.bio { opacity: 0.6; font-size: 0.9rem; margin-bottom: 30px; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.stat-box { background: rgba(255,255,255,0.03); padding: 20px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); }
+.stat-val { display: block; font-family: 'Unbounded'; font-size: 1.2rem; color: var(--pink); margin-bottom: 5px; }
+.stat-label { font-size: 0.7rem; opacity: 0.4; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <a href="index.html" class="back-btn">← К КОТАМ</a>
+</div>
+
+<div class="profile-card">
+  <div class="avatar">😺</div>
+  <div class="name">гость</div>
+  <div class="bio">Hobbyist Software Developer • я гость</div>
+  
+  <div class="stats">
+    <div class="stat-box">
+      <span class="stat-val" id="totalLikes">0</span>
+      <span class="stat-label">ЛАЙКОВ</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-val">2026</span>
+      <span class="stat-label">ВЕРСИЯ</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Подтягиваем лайки из той же базы данных
+  const db = JSON.parse(localStorage.getItem('koto_v4')) || { likes: [], comments: {} };
+  document.getElementById('totalLikes').textContent = db.likes.length;
+</script>
+
+</body>
+</html>

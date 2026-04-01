@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>KOTO REELS 2026 - Pure Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Onest:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #08060f; --surface: #121022; --accent: #b87fff; --pink: #ff7eb3; --text: #f0e8ff; }
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body, html { width: 100%; height: 100%; background: var(--bg); color: var(--text); font-family: 'Onest', sans-serif; overflow: hidden; }
+
+/* Шапка без лишних кнопок */
+.header {
+  position: absolute; top: 0; width: 100%; padding: 25px;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+  z-index: 100; display: flex; justify-content: space-between; align-items: center;
+  pointer-events: none; /* Пропускает клики сквозь шапку */
+}
+.logo { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 1.1rem; background: linear-gradient(90deg, #ffd6a8, var(--pink)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+.feed { height: 100vh; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
+.feed::-webkit-scrollbar { display: none; }
+
+.reel { 
+  height: 100vh; scroll-snap-align: start; scroll-snap-stop: always; 
+  position: relative; background: #000; display: flex; flex-direction: column; justify-content: flex-end;
+}
+.reel-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Пауза */
+.pause-ui { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transition: 0.2s; pointer-events: none; z-index: 10; }
+.reel.paused .pause-ui { opacity: 1; }
+.pause-ui svg { width: 60px; height: 60px; fill: #fff; filter: drop-shadow(0 0 15px var(--accent)); }
+
+.actions { position: absolute; right: 15px; bottom: 50px; display: flex; flex-direction: column; gap: 20px; z-index: 15; }
+.btn-icon { width: 50px; height: 50px; padding: 12px; border-radius: 50%; background: rgba(0,0,0,0.5); backdrop-filter: blur(5px); fill: #fff; border: 1px solid rgba(255,255,255,0.1); }
+.action-btn.active .btn-icon { fill: var(--pink); border-color: var(--pink); box-shadow: 0 0 15px rgba(255, 126, 179, 0.4); }
+
+.footer { position: relative; z-index: 5; padding: 40px 80px 40px 20px; background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); }
+
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: 0.3s; }
+.overlay.open { opacity: 1; pointer-events: all; }
+.sheet { width: 100%; height: 75vh; background: var(--surface); border-radius: 30px 30px 0 0; display: flex; flex-direction: column; transform: translateY(100%); transition: 0.4s; }
+.overlay.open .sheet { transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">KOTO REELS</div>
+</div>
+
+<div class="feed" id="feed"></div>
+
+<div class="overlay" id="commOverlay">
+  <div class="sheet">
+    <div style="padding:20px; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; justify-content:space-between;">
+      <span style="font-family:'Unbounded'; font-size:0.8rem">КОММЕНТАРИИ</span>
+      <span onclick="document.getElementById('commOverlay').classList.remove('open')" style="color:var(--pink); cursor:pointer">ЗАКРЫТЬ</span>
+    </div>
+    <div id="comments-box" style="flex:1; overflow-y:auto; padding:20px;"></div>
+    <div style="padding:20px; display:flex; gap:10px; background:#1a182e;">
+      <input type="text" id="commInput" style="flex:1; background:#08060f; border:1px solid var(--accent); border-radius:12px; padding:12px; color:#fff; outline:none;" placeholder="Мяу...">
+      <button onclick="sendComm()" style="background:var(--accent); border:none; padding:0 20px; border-radius:12px; color:#fff; font-weight:900;">OK</button>
+    </div>
+  </div>
+</div>
+
+<audio id="bgMusic" loop src="https://www.bensound.com/bensound-music/bensound-energy.mp3"></audio>
+
+<script>
+const feed = document.getElementById('feed');
+const music = document.getElementById('bgMusic');
+let db = JSON.parse(localStorage.getItem('koto_v4')) || { likes: [], comments: {} };
+let currentId = null;
+
+async function addReel() {
+  const res = await fetch('https://api.thecatapi.com/v1/images/search');
+  const data = await res.json();
+  const id = 'c_' + Math.random().toString(36).substr(2, 7);
+  const isLiked = db.likes.includes(id);
+
+  const reel = document.createElement('div');
+  reel.className = 'reel';
+  reel.innerHTML = `
+    <img src="${data[0].url}" class="reel-img">
+    <div class="pause-ui"><svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></div>
+    <div class="actions">
+      <div class="action-btn like-btn ${isLiked?'active':''}" onclick="event.stopPropagation(); toggleLike(this, '${id}')">
+        <svg viewBox="0 0 24 24" class="btn-icon"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      </div>
+      <div class="action-btn" onclick="event.stopPropagation(); openComm('${id}')">
+        <svg viewBox="0 0 24 24" class="btn-icon"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </div>
+    </div>
+    <div class="footer">
+      <div style="font-family:'Unbounded'; color:var(--accent); font-size:0.9rem;">@daniil_dev</div>
+      <div style="font-size:0.8rem; opacity:0.7; margin-top:5px;">Музыкальная пауза по клику. Работает без VPN.</div>
+    </div>
+  `;
+
+  reel.onclick = () => {
+    if(music.paused) { music.play(); reel.classList.remove('paused'); }
+    else { music.pause(); reel.classList.add('paused'); }
+  };
+  feed.appendChild(reel);
+}
+
+function toggleLike(btn, id) {
+  if(db.likes.includes(id)) { db.likes = db.likes.filter(i => i !== id); btn.classList.remove('active'); }
+  else { db.likes.push(id); btn.classList.add('active'); }
+  localStorage.setItem('koto_v4', JSON.stringify(db));
+}
+
+function openComm(id) {
+  currentId = id;
+  document.getElementById('commOverlay').classList.add('open');
+  renderComments();
+}
+
+function renderComments() {
+  const box = document.getElementById('comments-box');
+  box.innerHTML = '';
+  (db.comments[currentId] || []).forEach(t => {
+    box.innerHTML += `<div style="margin-bottom:12px;"><b style="color:var(--accent); font-size:0.7rem;">ДАНИИЛ:</b> <span style="font-size:0.85rem">${t}</span></div>`;
+  });
+}
+
+function sendComm() {
+  const val = document.getElementById('commInput').value.trim();
+  if(!val) return;
+  if(!db.comments[currentId]) db.comments[currentId] = [];
+  db.comments[currentId].push(val);
+  localStorage.setItem('koto_v4', JSON.stringify(db));
+  document.getElementById('commInput').value = '';
+  renderComments();
+}
+
+for(let i=0; i<3; i++) addReel();
+feed.onscroll = () => { if(feed.scrollTop + feed.clientHeight >= feed.scrollHeight - 300) addReel(); };
+document.body.onclick = () => { if(music.paused && !document.querySelector('.reel.paused')) { music.play(); music.volume = 0.5; } };
+</script>
+</body>
+</html>
